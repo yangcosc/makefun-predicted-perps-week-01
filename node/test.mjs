@@ -169,8 +169,9 @@ test('planOrders: halted flattens everything held (split at cap), buys nothing',
 // --------------------------------------------------------------- fill floor
 test('fill floor pacing: quiet when ahead, due when behind, urgent near deadline', () => {
   const day = 24 * 3600_000;
-  assert.equal(fillFloorDue({ accepted: 18, nowMs: RACE_END_MS - 3 * day }), 0);
-  assert.equal(fillFloorDue({ accepted: 0, nowMs: RACE_END_MS - 6 * day }), 0); // 18 over 6d = 1/8h pace, ok
+  assert.equal(fillFloorDue({ accepted: 26, nowMs: RACE_END_MS - 3 * day }), 0);
+  assert.equal(fillFloorDue({ accepted: 8, nowMs: RACE_END_MS - 6 * day }), 0); // 18 owed over 6d = 1/8h pace, ok
+  assert.equal(fillFloorDue({ accepted: 0, nowMs: RACE_END_MS - 6 * day }), 1); // 26 owed over 6d is behind pace
   assert.equal(fillFloorDue({ accepted: 0, nowMs: RACE_END_MS - 2 * day }), 1); // behind pace
   assert.ok(fillFloorDue({ accepted: 0, nowMs: RACE_END_MS - 3 * 3600_000 }) >= 9); // slots running out
   assert.equal(fillFloorDue({ accepted: 0, nowMs: RACE_END_MS + 1 }), 0);

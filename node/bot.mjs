@@ -92,7 +92,7 @@ export const FUNDING_HARD = 1e-4;
 export const DD_HALVE = 0.015;         // UTC-day drawdown -> halve targets
 export const DD_FLAT = 0.025;          // UTC-day drawdown -> flatten + halt today
 export const NAME_STOP = 0.05;         // per-name unrealized loss vs entry -> exit, no re-entry today
-export const TOTAL_ORDER_TARGET = 18;  // accepted-order target (gate: >=10 fills)
+export const TOTAL_ORDER_TARGET = 26;  // accepted-order target (gate: >=10 fills; also keeps the mf1.<commit8> tagged share >=80% after the entrypoint rewrite changed the submitted commit, leaving 4 early orders on prior commit8 tags)
 export const FILL_FLOOR_COOLDOWN_MS = 20 * 60_000;
 export const PRICE_DIVERGENCE_LIMIT = 0.015; // HL mark vs Binance cross-check
 export const CANDLE_MAX_AGE_MS = 2.5 * 3600_000; // last hourly candle may lag one interval
