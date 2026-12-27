@@ -59,6 +59,14 @@ export const RACE_END_MS = Date.parse('2027-01-02T23:48:00Z');
 export const SYMBOL_RE = /^[A-Z0-9]+-PERP\.HYPERLIQUID$/;
 
 export const UNIVERSE = ['BTC-PERP.HYPERLIQUID', 'ETH-PERP.HYPERLIQUID', 'SOL-PERP.HYPERLIQUID'];
+// Venue quantity steps (learned from live order_refused qty_increment
+// responses 2026-12-27): orders off-step are refused, so every planned
+// quantity is floored to the symbol's step before it is sent.
+export const QTY_INCREMENT = {
+  'BTC-PERP.HYPERLIQUID': 0.00001,
+  'ETH-PERP.HYPERLIQUID': 0.0001,
+  'SOL-PERP.HYPERLIQUID': 0.01,
+};
 export const BASE_WEIGHTS = { // gross notional / equity at full signal, pre vol-scale
   'BTC-PERP.HYPERLIQUID': 0.45,
   'ETH-PERP.HYPERLIQUID': 0.35,
@@ -216,10 +224,16 @@ export function minOrderUsd(equity) {
   return Math.max(MIN_ORDER_USD, equity * MIN_ORDER_FRAC);
 }
 
-/** Floor a quantity to 6 decimals (never round an order up). */
-export function floorQty(qty) {
-  const scale = 1e6;
-  return (Math.floor(Math.abs(qty) * scale + 1e-9) / scale).toFixed(6);
+/**
+ * Floor a quantity to the symbol's venue step (never round an order up).
+ * Unknown symbols fall back to 6 decimals. The result is formatted with
+ * exactly the step's decimal places so it is on-step by construction.
+ */
+export function floorQty(qty, symbol) {
+  const step = QTY_INCREMENT[symbol] ?? 1e-6;
+  const decimals = Math.max(0, Math.round(-Math.log10(step)));
+  const steps = Math.floor(Math.abs(qty) / step + 1e-9);
+  return (steps * step).toFixed(decimals);
 }
 
 /**
@@ -254,7 +268,7 @@ export function planOrders(input) {
     const closing = Math.sign(delta) !== Math.sign(currentUsd) && currentUsd !== 0;
     const slice = Math.sign(delta) * Math.min(Math.abs(delta), capUsd);
     const fullClose = closing && Math.abs(slice) >= Math.abs(currentUsd) - 1e-9;
-    const qtyText = fullClose ? String(Math.abs(pos.qtyText)).replace(/^-/, '') : floorQty(Math.abs(slice) / price);
+    const qtyText = fullClose ? String(Math.abs(pos.qtyText)).replace(/^-/, '') : floorQty(Math.abs(slice) / price, sym);
     if (!(Number(qtyText) > 0)) continue;
     orders.push({
       symbol: sym,
@@ -295,7 +309,7 @@ export function planOrders(input) {
       }
       if (delta !== 0) {
         const fullClose = Math.abs(delta) >= Math.abs(currentUsd) - 1e-9 && Math.sign(delta) !== Math.sign(currentUsd) && currentUsd !== 0;
-        const qtyText = fullClose ? String(Math.abs(pos.qtyText)).replace(/^-/, '') : floorQty(Math.abs(delta) / price);
+        const qtyText = fullClose ? String(Math.abs(pos.qtyText)).replace(/^-/, '') : floorQty(Math.abs(delta) / price, sym);
         if (Number(qtyText) > 0) {
           orders.push({ symbol: sym, side: delta > 0 ? 'buy' : 'sell', qtyText, notionalUsd: Math.abs(Number(qtyText) * price), reason });
         }

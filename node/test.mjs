@@ -428,6 +428,13 @@ test('config: commit8 validated, key required unless dry-run', () => {
   assert.equal(cfg.dryRun, true);
 });
 
+test('floorQty floors to venue quantity steps (live qty_increment refusals)', () => {
+  assert.equal(floorQty(12.3456789, ETH), '12.3456');
+  assert.equal(floorQty(123.456789, SOL), '123.45');
+  assert.equal(floorQty(0.4008499, BTC), '0.40084');
+  assert.equal(floorQty(0.004, SOL), '0.00'); // below one step: no order
+});
+
 // ------------------------------------------------------------------- main.ts
 test('main.ts: placeholder PREDICTED.json rejected, valid receipt copied byte-identical', () => {
   const botDir = tmp();
