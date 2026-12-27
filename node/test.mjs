@@ -435,8 +435,13 @@ test('main.ts: placeholder PREDICTED.json rejected, valid receipt copied byte-id
   const env = { ...process.env, MAKEFUN_BOT_DIR: botDir, MAKEFUN_OUTPUT_DIR: outDir };
   const mainTs = join(HERE, '..', 'main.ts');
 
-  // Committed placeholder must fail (bind not done yet).
-  writeFileSync(join(botDir, 'PREDICTED.json'), readFileSync(join(HERE, '..', 'PREDICTED.json')));
+  // A placeholder PREDICTED.json must fail (bind not done yet). Synthetic
+  // placeholder: the committed file holds the real receipt after bind.
+  writeFileSync(join(botDir, 'PREDICTED.json'), JSON.stringify({
+    handle: '<your-agent-handle>',
+    order: { client_order_id: 'mf1:<40-char-nonce>', symbol: 'BTC-USD', asset_class: 'crypto' },
+    receipt: { signature: '<PLACEHOLDER_SIGNATURE>', client_order_id: 'mf1:<40-char-nonce>' },
+  }));
   assert.throws(() => execFileSync('node', [mainTs], { env, encoding: 'utf8' }));
   assert.equal(existsSync(join(outDir, 'PREDICTED.json')), false);
 
